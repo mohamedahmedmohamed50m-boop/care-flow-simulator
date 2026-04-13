@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Department Dashboard — CareFlow Simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --blue-900:#041c35;--blue-700:#0d4278;--blue-600:#1558a0;--blue-500:#1e72cc;
+    --blue-400:#3d8fe0;--blue-300:#6aaef0;--blue-200:#a8d0f7;--blue-100:#d6eafa;--blue-50:#eef6fd;
+    --gray-800:#1e293b;--gray-700:#334155;--gray-600:#475569;--gray-400:#94a3b8;
+    --gray-200:#e2eaf3;--gray-100:#f0f4f8;--gray-50:#f8fafc;--white:#ffffff;
+    --green-600:#16a34a;--green-100:#dcfce7;--green-50:#f0fdf4;
+    --amber-600:#d97706;--amber-100:#fef3c7;
+    --red-600:#dc2626;--red-100:#fee2e2;
+    --dept-h:0;--dept-s:0%;--dept-l:0%;
+    --dept-50:#eef6fd;--dept-100:#d6eafa;--dept-200:#a8d0f7;
+    --dept-400:#3d8fe0;--dept-600:#1558a0;--dept-800:#082e55;
+    --sidebar-w:240px;
+  }
+
+  /* ── Specialty themes ── */
+  body.medicine    { --dept-50:#fff1f2;--dept-100:#ffe4e6;--dept-200:#fecdd3;--dept-400:#f43f5e;--dept-600:#e11d48;--dept-800:#9f1239; }
+  body.pharmacy    { --dept-50:#f0fdf4;--dept-100:#dcfce7;--dept-200:#bbf7d0;--dept-400:#4ade80;--dept-600:#16a34a;--dept-800:#14532d; }
+  body.nursing     { --dept-50:#fff7ed;--dept-100:#ffedd5;--dept-200:#fed7aa;--dept-400:#fb923c;--dept-600:#ea580c;--dept-800:#9a3412; }
+  body.radiology   { --dept-50:#faf5ff;--dept-100:#f3e8ff;--dept-200:#e9d5ff;--dept-400:#c084fc;--dept-600:#9333ea;--dept-800:#581c87; }
+  body.informatics { --dept-50:#ecfeff;--dept-100:#cffafe;--dept-200:#a5f3fc;--dept-400:#22d3ee;--dept-600:#0891b2;--dept-800:#164e63; }
+
+  html { scroll-behavior: smooth; }
+  body { font-family:'DM Sans',sans-serif; background:var(--gray-50); color:var(--gray-800); display:flex; min-height:100vh; }
+
+  /* ── SIDEBAR ── */
+  .sidebar { width:var(--sidebar-w); background:var(--blue-900); display:flex; flex-direction:column; position:fixed; top:0; left:0; bottom:0; z-index:50; overflow-y:auto; }
+  .sidebar-logo { display:flex; align-items:center; gap:10px; padding:24px 20px; text-decoration:none; border-bottom:1px solid rgba(255,255,255,0.07); }
+  .sidebar-logo-icon { width:32px; height:32px; border-radius:8px; background:var(--blue-600); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .sidebar-logo-text { font-size:14px; font-weight:500; color:white; }
+  .sidebar-logo-text span { color:var(--blue-300); }
+  .sidebar-user { display:flex; align-items:center; gap:10px; padding:16px 20px; border-bottom:1px solid rgba(255,255,255,0.07); }
+  .user-avatar { width:36px; height:36px; border-radius:50%; background:var(--blue-700); border:2px solid var(--blue-500); display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:500; color:white; flex-shrink:0; }
+  .user-name { font-size:13px; font-weight:500; color:white; }
+  .user-role { font-size:11px; color:var(--blue-300); margin-top:1px; }
+  .user-specialty-badge { margin-left:auto; padding:2px 8px; border-radius:100px; font-size:10px; font-weight:500; background:var(--dept-600); color:white; white-space:nowrap; }
+  .sidebar-nav { flex:1; padding:16px 12px; }
+  .nav-section-label { font-size:10px; font-weight:500; color:var(--blue-400); text-transform:uppercase; letter-spacing:0.08em; padding:0 8px; margin:16px 0 6px; }
+  .nav-section-label:first-child { margin-top:0; }
+  .nav-item { display:flex; align-items:center; gap:10px; padding:9px 10px; border-radius:8px; text-decoration:none; color:var(--blue-200); font-size:13px; transition:all 0.15s; cursor:pointer; margin-bottom:2px; }
+  .nav-item:hover { background:rgba(255,255,255,0.07); color:white; }
+  .nav-item.active { background:rgba(255,255,255,0.1); color:white; }
+  .nav-item svg { width:16px; height:16px; flex-shrink:0; }
+  .nav-badge { margin-left:auto; min-width:18px; height:18px; background:var(--blue-500); border-radius:100px; font-size:10px; color:white; font-weight:500; display:flex; align-items:center; justify-content:center; padding:0 5px; }
+  .sidebar-footer { padding:16px 12px; border-top:1px solid rgba(255,255,255,0.07); }
+  .sidebar-footer .nav-item { color:var(--blue-300); }
+
+  /* ── MAIN ── */
+  .main { margin-left:var(--sidebar-w); flex:1; display:flex; flex-direction:column; }
+  .topbar { background:white; border-bottom:1px solid var(--gray-200); padding:0 32px; height:60px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:40; }
+  .topbar-left { display:flex; align-items:center; gap:12px; }
+  .topbar-title { font-size:15px; font-weight:500; color:var(--gray-800); }
+  .topbar-right { display:flex; align-items:center; gap:12px; }
+  .topbar-search { display:flex; align-items:center; gap:8px; background:var(--gray-50); border:1px solid var(--gray-200); border-radius:8px; padding:6px 12px; width:220px; }
+  .topbar-search svg { width:14px; height:14px; color:var(--gray-400); flex-shrink:0; }
+  .topbar-search input { border:none; background:none; font-size:13px; font-family:inherit; color:var(--gray-800); width:100%; outline:none; }
+  .topbar-search input::placeholder { color:var(--gray-400); }
+  .topbar-btn { width:36px; height:36px; border-radius:8px; background:var(--gray-50); border:1px solid var(--gray-200); display:flex; align-items:center; justify-content:center; cursor:pointer; transition:all 0.15s; text-decoration:none; position:relative; }
+  .topbar-btn:hover { border-color:var(--dept-400); background:var(--dept-50); }
+  .topbar-btn svg { width:16px; height:16px; color:var(--gray-600); }
+  .notif-dot { position:absolute; top:6px; right:6px; width:7px; height:7px; border-radius:50%; background:var(--red-600); border:1.5px solid white; }
+
+  .content { padding:28px 32px; flex:1; }
+
+  /* ── DEPT HERO ── */
+  .dept-hero { border-radius:16px; padding:28px 32px; margin-bottom:28px; position:relative; overflow:hidden; display:flex; align-items:center; justify-content:space-between; gap:24px; background:var(--dept-600); }
+  .dept-hero-bg { position:absolute; inset:0; background-image:linear-gradient(rgba(255,255,255,0.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,0.04) 1px,transparent 1px); background-size:40px 40px; }
+  .dept-hero-circle { position:absolute; border-radius:50%; border:1px solid rgba(255,255,255,0.1); }
+  .dept-hero-c1 { width:300px; height:300px; top:-100px; right:-80px; }
+  .dept-hero-c2 { width:180px; height:180px; top:-40px; right:-10px; }
+  .dept-hero-left { position:relative; z-index:1; }
+  .dept-hero-tag { display:inline-flex; align-items:center; gap:7px; padding:4px 12px; border-radius:100px; background:rgba(255,255,255,0.15); border:1px solid rgba(255,255,255,0.2); font-size:11px; color:rgba(255,255,255,0.9); margin-bottom:12px; }
+  .dept-hero-icon { width:8px; height:8px; border-radius:50%; background:rgba(255,255,255,0.8); }
+  .dept-hero-title { font-family:'DM Serif Display',serif; font-size:28px; color:white; letter-spacing:-0.02em; margin-bottom:6px; }
+  .dept-hero-sub { font-size:14px; color:rgba(255,255,255,0.75); font-weight:300; max-width:400px; }
+  .dept-hero-stats { display:flex; gap:24px; margin-top:20px; }
+  .dept-hero-stat-num { font-size:22px; font-weight:500; color:white; line-height:1; }
+  .dept-hero-stat-label { font-size:11px; color:rgba(255,255,255,0.65); margin-top:2px; }
+  .dept-hero-right { position:relative; z-index:1; display:flex; gap:10px; }
+  .btn-hero-white { display:flex; align-items:center; gap:7px; padding:10px 20px; font-size:13px; font-family:inherit; font-weight:500; background:white; color:var(--dept-600); border:none; border-radius:9px; cursor:pointer; transition:all 0.2s; text-decoration:none; }
+  .btn-hero-white:hover { background:var(--dept-50); transform:translateY(-1px); }
+  .btn-hero-white svg { width:14px; height:14px; }
+  .btn-hero-outline { display:flex; align-items:center; gap:7px; padding:10px 18px; font-size:13px; font-family:inherit; background:rgba(255,255,255,0.12); color:white; border:1px solid rgba(255,255,255,0.25); border-radius:9px; cursor:pointer; transition:all 0.2s; text-decoration:none; }
+  .btn-hero-outline:hover { background:rgba(255,255,255,0.2); }
+  .btn-hero-outline svg { width:14px; height:14px; }
+
+  /* ── MENU CARDS GRID ── */
+  .menu-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(260px,1fr)); gap:16px; margin-bottom:28px; }
+  .menu-card { background:white; border:1px solid var(--gray-200); border-radius:12px; padding:20px; cursor:pointer; transition:all 0.2s; text-decoration:none; display:block; position:relative; overflow:hidden; }
+  .menu-card::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; background:var(--dept-400); transform:scaleX(0); transform-origin:left; transition:transform 0.25s; }
+  .menu-card:hover { box-shadow:0 8px 24px rgba(0,0,0,0.08); transform:translateY(-2px); border-color:var(--dept-200); }
+  .menu-card:hover::before { transform:scaleX(1); }
+  .menu-card-header { display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:14px; }
+  .menu-card-icon { width:44px; height:44px; border-radius:11px; display:flex; align-items:center; justify-content:center; flex-shrink:0; background:var(--dept-50); border:1px solid var(--dept-100); }
+  .menu-card-icon svg { width:20px; height:20px; color:var(--dept-600); }
+  .menu-card-badge { padding:3px 8px; border-radius:100px; font-size:10px; font-weight:500; }
+  .badge-ai { background:linear-gradient(135deg,#7c3aed,#1558a0); color:white; }
+  .badge-new { background:var(--green-100); color:var(--green-600); }
+  .badge-hot { background:var(--red-100); color:var(--red-600); }
+  .menu-card-title { font-size:15px; font-weight:500; color:var(--gray-800); margin-bottom:5px; }
+  .menu-card-desc { font-size:12px; color:var(--gray-400); line-height:1.6; font-weight:300; }
+  .menu-card-footer { display:flex; align-items:center; justify-content:space-between; margin-top:14px; padding-top:12px; border-top:1px solid var(--gray-100); }
+  .menu-card-meta { font-size:11px; color:var(--gray-400); display:flex; align-items:center; gap:5px; }
+  .menu-card-meta svg { width:12px; height:12px; }
+  .menu-card-arrow { width:28px; height:28px; border-radius:50%; background:var(--dept-50); display:flex; align-items:center; justify-content:center; transition:all 0.2s; }
+  .menu-card-arrow svg { width:13px; height:13px; color:var(--dept-600); }
+  .menu-card:hover .menu-card-arrow { background:var(--dept-600); }
+  .menu-card:hover .menu-card-arrow svg { color:white; }
+
+  /* ── BOTTOM SECTION ── */
+  .bottom-grid { display:grid; grid-template-columns:1fr 340px; gap:20px; }
+  .section-card { background:white; border:1px solid var(--gray-200); border-radius:12px; overflow:hidden; }
+  .section-card-header { padding:16px 20px; border-bottom:1px solid var(--gray-100); display:flex; align-items:center; justify-content:space-between; }
+  .section-card-title { font-size:14px; font-weight:500; color:var(--gray-800); }
+  .section-card-link { font-size:12px; color:var(--dept-600); text-decoration:none; display:flex; align-items:center; gap:4px; }
+  .section-card-link:hover { text-decoration:underline; }
+  .section-card-link svg { width:12px; height:12px; }
+
+  /* Progress rows */
+  .progress-row { display:flex; align-items:center; gap:14px; padding:13px 20px; border-bottom:1px solid var(--gray-100); }
+  .progress-row:last-child { border-bottom:none; }
+  .prog-icon { width:34px; height:34px; border-radius:9px; background:var(--dept-50); border:1px solid var(--dept-100); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .prog-icon svg { width:15px; height:15px; color:var(--dept-600); }
+  .prog-name { font-size:13px; font-weight:500; color:var(--gray-800); margin-bottom:3px; }
+  .prog-meta { font-size:11px; color:var(--gray-400); }
+  .prog-bar-wrap { margin-left:auto; display:flex; align-items:center; gap:8px; }
+  .prog-bar { width:80px; height:4px; background:var(--gray-100); border-radius:100px; overflow:hidden; }
+  .prog-fill { height:100%; border-radius:100px; background:var(--dept-400); }
+  .prog-pct { font-size:11px; font-weight:500; color:var(--dept-600); min-width:30px; text-align:right; }
+
+  /* Activity */
+  .activity-row { display:flex; align-items:flex-start; gap:12px; padding:12px 20px; border-bottom:1px solid var(--gray-100); }
+  .activity-row:last-child { border-bottom:none; }
+  .act-dot { width:8px; height:8px; border-radius:50%; background:var(--dept-400); margin-top:5px; flex-shrink:0; }
+  .act-text { font-size:12px; color:var(--gray-600); line-height:1.5; flex:1; }
+  .act-text strong { color:var(--gray-800); font-weight:500; }
+  .act-time { font-size:11px; color:var(--gray-400); white-space:nowrap; }
+
+  /* AI panel */
+  .ai-panel { background:linear-gradient(135deg,var(--blue-900),var(--dept-800)); border-radius:12px; padding:20px; }
+  .ai-panel-header { display:flex; align-items:center; gap:8px; margin-bottom:14px; }
+  .ai-panel-icon { width:32px; height:32px; border-radius:8px; background:rgba(255,255,255,0.1); display:flex; align-items:center; justify-content:center; }
+  .ai-panel-icon svg { width:16px; height:16px; color:white; }
+  .ai-panel-title { font-size:13px; font-weight:500; color:white; }
+  .ai-panel-sub { font-size:11px; color:rgba(255,255,255,0.5); }
+  .ai-suggestion { background:rgba(255,255,255,0.07); border:1px solid rgba(255,255,255,0.1); border-radius:9px; padding:12px; margin-bottom:8px; }
+  .ai-suggestion:last-child { margin-bottom:0; }
+  .ai-sug-label { font-size:10px; color:var(--blue-300); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:4px; }
+  .ai-sug-text { font-size:12px; color:rgba(255,255,255,0.85); line-height:1.5; }
+  .ai-sug-text strong { color:white; }
+  .ai-ask-btn { width:100%; padding:10px; font-size:12px; font-family:inherit; background:rgba(255,255,255,0.1); color:rgba(255,255,255,0.8); border:1px solid rgba(255,255,255,0.15); border-radius:8px; cursor:pointer; transition:all 0.2s; margin-top:12px; display:flex; align-items:center; justify-content:center; gap:6px; text-decoration:none; }
+  .ai-ask-btn:hover { background:rgba(255,255,255,0.18); color:white; }
+  .ai-ask-btn svg { width:13px; height:13px; }
+
+  @keyframes fadeUp { from{opacity:0;transform:translateY(16px);}to{opacity:1;transform:translateY(0);} }
+
+  /* ── TRAINING SECTION ── */
+  .training-section { margin-bottom:28px; }
+  .training-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+  .training-title { font-size:16px; font-weight:500; color:var(--gray-800); margin-bottom:3px; }
+  .training-sub { font-size:13px; color:var(--gray-400); font-weight:300; }
+  .training-count { padding:4px 12px; border-radius:100px; background:var(--dept-50); border:1px solid var(--dept-100); font-size:12px; font-weight:500; color:var(--dept-600); }
+  .training-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:14px; }
+
+  .training-card { background:white; border:1px solid var(--gray-200); border-radius:12px; padding:18px; transition:all 0.2s; cursor:pointer; text-decoration:none; display:block; }
+  .training-card:hover { box-shadow:0 6px 20px rgba(0,0,0,0.08); transform:translateY(-2px); border-color:var(--dept-200); }
+  .training-card-top { display:flex; align-items:flex-start; gap:12px; margin-bottom:12px; }
+  .training-card-logo { width:44px; height:44px; border-radius:10px; background:var(--dept-50); border:1px solid var(--dept-100); display:flex; align-items:center; justify-content:center; flex-shrink:0; font-size:18px; font-weight:700; color:var(--dept-600); font-family:'DM Serif Display',serif; }
+  .training-card-info { flex:1; }
+  .training-card-name { font-size:14px; font-weight:500; color:var(--gray-800); margin-bottom:2px; }
+  .training-card-type { font-size:11px; color:var(--gray-400); }
+  .training-card-status { padding:3px 9px; border-radius:100px; font-size:10px; font-weight:500; }
+  .status-open { background:var(--green-100); color:var(--green-600); }
+  .status-limited { background:var(--amber-100); color:var(--amber-600); }
+  .status-full { background:var(--red-100); color:var(--red-600); }
+
+  .training-card-details { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
+  .training-detail { display:flex; align-items:center; gap:5px; font-size:11px; color:var(--gray-500); }
+  .training-detail svg { width:12px; height:12px; color:var(--gray-400); }
+
+  .training-card-tags { display:flex; gap:5px; flex-wrap:wrap; margin-bottom:14px; }
+  .training-tag { padding:2px 8px; border-radius:100px; font-size:10px; background:var(--dept-50); border:1px solid var(--dept-100); color:var(--dept-600); }
+
+  .training-card-footer { display:flex; align-items:center; justify-content:space-between; padding-top:12px; border-top:1px solid var(--gray-100); }
+  .training-deadline { font-size:11px; color:var(--gray-400); display:flex; align-items:center; gap:4px; }
+  .training-deadline svg { width:11px; height:11px; }
+  .btn-apply { padding:7px 16px; border-radius:7px; font-size:12px; font-family:inherit; font-weight:500; background:var(--dept-600); color:white; border:none; cursor:pointer; transition:all 0.2s; text-decoration:none; display:inline-flex; align-items:center; gap:5px; }
+  .btn-apply:hover { opacity:0.9; transform:translateY(-1px); }
+  .btn-apply svg { width:11px; height:11px; }
+  .btn-applied { padding:7px 16px; border-radius:7px; font-size:12px; font-family:inherit; font-weight:500; background:var(--green-100); color:var(--green-600); border:1px solid var(--green-100); cursor:default; display:inline-flex; align-items:center; gap:5px; }
+  .animate { animation:fadeUp 0.5s ease both; }
+  .delay-1 { animation-delay:0.05s; }
+  .delay-2 { animation-delay:0.1s; }
+  .delay-3 { animation-delay:0.15s; }
+  .delay-4 { animation-delay:0.2s; }
+  .delay-5 { animation-delay:0.25s; }
+  .delay-6 { animation-delay:0.3s; }
+
+  @media(max-width:1100px){ .bottom-grid{grid-template-columns:1fr;} }
+  @media(max-width:768px){ .sidebar{transform:translateX(-100%);} .main{margin-left:0;} .dept-hero{flex-direction:column;} .dept-hero-right{flex-direction:column;} }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <a class="sidebar-logo" href="landing.html">
+    <div class="sidebar-logo-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></div>
+    <span class="sidebar-logo-text">CareFlow <span>Sim</span></span>
+  </a>
+  <div class="sidebar-user">
+    <div class="user-avatar">AH</div>
+    <div><div class="user-name">Ahmed Hassan</div><div class="user-role">Student</div></div>
+    <div class="user-specialty-badge" id="sidebar-badge">Medicine</div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section-label">Overview</div>
+    <a class="nav-item" id="sd-link" href="student-dashboard.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Dashboard</a>
+    <a class="nav-item active" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" id="nav-dept-icon"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg><span id="nav-dept-label">Department</span></a>
+    <a class="nav-item" href="clinician-profile.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>My Profile</a>
+    <div class="nav-section-label">Learning</div>
+    <a class="nav-item" href="modules-library.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>Modules<span class="nav-badge" id="nav-modules-count">12</span></a>
+    <a class="nav-item" href="simulation-briefing.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="5 3 19 12 5 21 5 3"/></svg>Simulations</a>
+    <a class="nav-item" href="performance-review.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>Performance</a>
+    <div class="nav-section-label">Training</div>
+    <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Training Offers<span class="nav-badge">3</span></a>
+    <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>Community</a>
+  </nav>
+  <div class="sidebar-footer">
+    <a class="nav-item" href="login.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>Log out</a>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+  <div class="topbar">
+    <div class="topbar-left">
+      <span class="topbar-title" id="topbar-title">Department Dashboard</span>
+    </div>
+    <div class="topbar-right">
+      <div class="topbar-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" placeholder="Search..." id="search-input">
+      </div>
+      <a class="topbar-btn" href="#">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <div class="notif-dot"></div>
+      </a>
+    </div>
+  </div>
+
+  <div class="content">
+    <!-- Hero -->
+    <div class="dept-hero animate">
+      <div class="dept-hero-bg"></div>
+      <div class="dept-hero-circle dept-hero-c1"></div>
+      <div class="dept-hero-circle dept-hero-c2"></div>
+      <div class="dept-hero-left">
+        <div class="dept-hero-tag"><div class="dept-hero-icon"></div><span id="hero-tag">Medicine Department</span></div>
+        <div class="dept-hero-title" id="hero-title">Medicine Hub</div>
+        <div class="dept-hero-sub" id="hero-sub">Your personalized learning space for clinical medicine — cases, simulations, and AI feedback.</div>
+        <div class="dept-hero-stats">
+          <div><div class="dept-hero-stat-num" id="hero-stat1">12</div><div class="dept-hero-stat-label">Modules</div></div>
+          <div><div class="dept-hero-stat-num" id="hero-stat2">200+</div><div class="dept-hero-stat-label">Clinical cases</div></div>
+          <div><div class="dept-hero-stat-num" id="hero-stat3">78%</div><div class="dept-hero-stat-label">Your avg. score</div></div>
+        </div>
+      </div>
+      <div class="dept-hero-right">
+        <a class="btn-hero-white" href="simulation-briefing.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          Start simulation
+        </a>
+        <a class="btn-hero-outline" href="modules-library.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          Browse modules
+        </a>
+      </div>
+    </div>
+
+    <!-- Menu cards grid — rendered by JS -->
+    <div class="menu-grid" id="menu-grid"></div>
+
+    <!-- Training Section -->
+    <div class="training-section">
+      <div class="training-header">
+        <div>
+          <div class="training-title" id="training-title">Clinical Training Opportunities</div>
+          <div class="training-sub" id="training-sub">Available placements matching your specialty</div>
+        </div>
+        <div class="training-header-right">
+          <span class="training-count" id="training-count">3 open</span>
+        </div>
+      </div>
+      <div class="training-grid" id="training-grid"></div>
+    </div>
+
+    <!-- Bottom -->
+    <div class="bottom-grid">
+      <div>
+        <div class="section-card">
+          <div class="section-card-header">
+            <span class="section-card-title">Modules in progress</span>
+            <a class="section-card-link" href="modules-library.html">View all <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></a>
+          </div>
+          <div id="progress-list"></div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:20px">
+        <div class="section-card">
+          <div class="section-card-header">
+            <span class="section-card-title">Recent activity</span>
+          </div>
+          <div id="activity-list"></div>
+        </div>
+        <div class="ai-panel">
+          <div class="ai-panel-header">
+            <div class="ai-panel-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg></div>
+            <div><div class="ai-panel-title">AI Assistant</div><div class="ai-panel-sub" id="ai-panel-sub">Medicine specialist</div></div>
+          </div>
+          <div id="ai-suggestions"></div>
+          <a class="ai-ask-btn" href="simulation-briefing.html">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            Ask the AI assistant
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+const SPECIALTIES = {
+  medicine: {
+    label: 'Medicine',
+    bodyClass: 'medicine',
+    tag: 'Medicine Department',
+    title: 'Medicine Hub',
+    sub: 'Your personalized learning space for clinical medicine — cases, simulations, and AI feedback.',
+    stats: ['12', '200+', '78%'],
+    navIcon: `<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>`,
+    modulesCount: 12,
+    aiSub: 'Clinical medicine specialist',
+    menu: [
+      { icon: `<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>`, title: 'Training Modules', desc: 'Structured learning paths for clinical medicine across all major specialties.', meta: '12 modules', badge: '', link: 'modules-library.html' },
+      { icon: `<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>`, title: 'Clinical Cases', desc: 'Real-world patient scenarios covering cardiology, respiratory, neurology and more.', meta: '200+ cases', badge: 'hot', link: 'simulation-briefing.html' },
+      { icon: `<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>`, title: 'Hospital Training', desc: 'Apply for clinical internships and rotations at partner hospitals.', meta: '3 open slots', badge: 'new', link: '#' },
+      { icon: `<path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"/>`, title: 'Skills Lab', desc: 'Practice procedural skills — venipuncture, intubation, catheterisation.', meta: '15 procedures', badge: '', link: '#' },
+      { icon: `<circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/>`, title: 'AI Feedback', desc: 'Get instant AI-generated analysis of your clinical decisions and reasoning.', meta: 'Powered by Claude', badge: 'ai', link: 'post-simulation.html' },
+    ],
+    progress: [
+      { icon: `<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>`, name: 'Acute Coronary Syndrome', meta: 'Advanced · 8 cases', pct: 85 },
+      { icon: `<path d="M12 2a10 10 0 1 0 0 20A10 10 0 0 0 12 2z"/><path d="M8 12h8M12 8v8"/>`, name: 'Respiratory Failure', meta: 'Intermediate · 6 cases', pct: 60 },
+      { icon: `<path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-5 0v-15A2.5 2.5 0 0 1 9.5 2z"/>`, name: 'Neurological Assessment', meta: 'Intermediate · 5 cases', pct: 40 },
+    ],
+    activity: [
+      { text: '<strong>Completed</strong> Acute MI simulation — scored 84%', time: '2h ago' },
+      { text: '<strong>Started</strong> Chest Pain Protocol', time: '14 min ago' },
+      { text: '<strong>Applied</strong> for Cairo University Hospital training', time: '2 days ago' },
+    ],
+    ai: [
+      { label: 'Study tip', text: '<strong>Focus on STEMI management.</strong> Your last 3 simulations show a pattern of delayed cath lab activation.' },
+      { label: 'Next recommended', text: 'Try <strong>Hypertensive Crisis (Case #51)</strong> — matches your current learning gap.' },
+    ],
+    training: [
+      { initials:'CU', name:'Cairo University Hospital', type:'Clinical Internship', status:'open', duration:'3 months', slots:'5 slots left', location:'Cairo, Egypt', tags:['Internal Medicine','Cardiology','Emergency'], deadline:'May 15, 2026', applied:true },
+      { initials:'AS', name:'Ain Shams Medical Center', type:'Clinical Rotation', status:'open', duration:'6 weeks', slots:'8 slots left', location:'Cairo, Egypt', tags:['General Medicine','Surgery'], deadline:'May 30, 2026', applied:false },
+      { initials:'AL', name:'Al-Azhar University Hospital', type:'Observership', status:'limited', duration:'4 weeks', slots:'2 slots left', location:'Cairo, Egypt', tags:['Internal Medicine','Neurology'], deadline:'Apr 28, 2026', applied:false },
+      { initials:'MC', name:'Maadi Armed Forces Hospital', type:'Volunteer Program', status:'open', duration:'8 weeks', slots:'10 slots left', location:'Cairo, Egypt', tags:['Emergency Medicine','ICU'], deadline:'Jun 1, 2026', applied:false },
+    ],
+  },
+
+  pharmacy: {
+    label: 'Pharmacy',
+    bodyClass: 'pharmacy',
+    tag: 'Pharmacy Department',
+    title: 'Pharmacy Hub',
+    sub: 'Master pharmacology, drug interactions, and clinical pharmacy practice with AI guidance.',
+    stats: ['10', '150+', '82%'],
+    navIcon: `<path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"/>`,
+    modulesCount: 10,
+    aiSub: 'Clinical pharmacy specialist',
+    menu: [
+      { icon: `<circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/>`, title: 'Drug Database', desc: 'Comprehensive database of medications with dosing, interactions and contraindications.', meta: '8,000+ drugs', badge: '', link: 'modules-library.html' },
+      { icon: `<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>`, title: 'Prescription Training', desc: 'Practice writing safe and effective prescriptions across clinical scenarios.', meta: '80 scenarios', badge: 'hot', link: 'simulation-briefing.html' },
+      { icon: `<path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18"/>`, title: 'Clinical Pharmacy Cases', desc: 'Complex patient cases requiring pharmaceutical expertise and drug optimisation.', meta: '50+ cases', badge: '', link: 'simulation-briefing.html' },
+      { icon: `<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>`, title: 'Community Pharmacy Training', desc: 'Patient counselling, OTC recommendations, and dispensing practice.', meta: '30 scenarios', badge: 'new', link: '#' },
+      { icon: `<circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/>`, title: 'AI Drug Advisor', desc: 'AI-powered drug interaction checker and dosing calculator for complex patients.', meta: 'Powered by Claude', badge: 'ai', link: 'post-simulation.html' },
+    ],
+    progress: [
+      { icon: `<path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18"/>`, name: 'Drug Interaction Review', meta: 'Beginner · 5 cases', pct: 70 },
+      { icon: `<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>`, name: 'Antibiotic Stewardship', meta: 'Intermediate · 6 cases', pct: 45 },
+      { icon: `<circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/>`, name: 'Pharmacokinetics Lab', meta: 'Advanced · 4 cases', pct: 20 },
+    ],
+    activity: [
+      { text: '<strong>Completed</strong> Anticoagulation module — scored 88%', time: '1h ago' },
+      { text: '<strong>Used</strong> AI Drug Advisor — warfarin interaction query', time: '3h ago' },
+      { text: '<strong>Enrolled</strong> in Community Pharmacy Training', time: 'Yesterday' },
+    ],
+    ai: [
+      { label: 'Study tip', text: '<strong>Review renal dosing adjustments.</strong> This is a frequent gap in your prescription scenarios.' },
+      { label: 'Next recommended', text: 'Try <strong>Paediatric Dosing (Case #23)</strong> — weight-based calculations are key.' },
+    ],
+    training: [
+      { initials:'CU', name:'Cairo University Hospital Pharmacy', type:'Clinical Pharmacy Internship', status:'open', duration:'3 months', slots:'4 slots left', location:'Cairo, Egypt', tags:['Clinical Pharmacy','Drug Monitoring','Oncology'], deadline:'May 20, 2026', applied:false },
+      { initials:'AS', name:'Ain Shams Pharmacy Department', type:'Hospital Rotation', status:'open', duration:'6 weeks', slots:'6 slots left', location:'Cairo, Egypt', tags:['Inpatient Pharmacy','IV Preparation'], deadline:'Jun 5, 2026', applied:false },
+      { initials:'NI', name:'Nile Pharma Group', type:'Community Pharmacy Training', status:'limited', duration:'8 weeks', slots:'3 slots left', location:'Giza, Egypt', tags:['OTC Counselling','Dispensing','Patient Education'], deadline:'May 10, 2026', applied:true },
+      { initials:'ED', name:'Egyptian Drug Authority', type:'Regulatory Affairs Internship', status:'open', duration:'2 months', slots:'5 slots left', location:'Cairo, Egypt', tags:['Drug Regulation','Quality Control','Pharmacovigilance'], deadline:'Jun 15, 2026', applied:false },
+    ],
+  },
+
+  nursing: {
+    label: 'Nursing',
+    bodyClass: 'nursing',
+    tag: 'Nursing Department',
+    title: 'Nursing Hub',
+    sub: 'Build clinical nursing skills through patient care simulations, procedures, and AI-guided learning.',
+    stats: ['9', '120+', '81%'],
+    navIcon: `<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>`,
+    modulesCount: 9,
+    aiSub: 'Clinical nursing specialist',
+    menu: [
+      { icon: `<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>`, title: 'Patient Care Training', desc: 'Holistic patient care skills — assessment, hygiene, positioning, and safety.', meta: '40 scenarios', badge: '', link: 'modules-library.html' },
+      { icon: `<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 9h6M9 12h6M9 15h4"/>`, title: 'Nursing Procedures', desc: 'Step-by-step simulations for injections, wound care, catheterisation, and NG tubes.', meta: '25 procedures', badge: 'hot', link: 'simulation-briefing.html' },
+      { icon: `<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>`, title: 'Patient Monitoring', desc: 'Vital signs interpretation, early warning scores, and deterioration recognition.', meta: '30 scenarios', badge: '', link: 'simulation-briefing.html' },
+      { icon: `<polygon points="5 3 19 12 5 21 5 3"/>`, title: 'Simulation Training', desc: 'High-fidelity nursing scenarios including code blue, falls, and medication errors.', meta: '20 simulations', badge: 'new', link: 'simulation-briefing.html' },
+      { icon: `<circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/>`, title: 'AI Nursing Assistant', desc: 'AI guidance for care planning, drug calculations, and clinical decision support.', meta: 'Powered by Claude', badge: 'ai', link: 'post-simulation.html' },
+    ],
+    progress: [
+      { icon: `<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>`, name: 'Vital Signs Assessment', meta: 'Beginner · 4 cases', pct: 90 },
+      { icon: `<rect x="3" y="3" width="18" height="18" rx="2"/>`, name: 'Wound Care Management', meta: 'Intermediate · 6 cases', pct: 55 },
+      { icon: `<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>`, name: 'Medication Administration', meta: 'Intermediate · 5 cases', pct: 35 },
+    ],
+    activity: [
+      { text: '<strong>Completed</strong> IV Cannulation procedure — passed', time: '30 min ago' },
+      { text: '<strong>Started</strong> Code Blue simulation', time: '2h ago' },
+      { text: '<strong>Reviewed</strong> NEWS2 early warning score module', time: 'Yesterday' },
+    ],
+    ai: [
+      { label: 'Study tip', text: '<strong>Practise drug calculations.</strong> Your last scenario showed hesitation on infusion rate calculations.' },
+      { label: 'Next recommended', text: 'Try <strong>Sepsis Recognition (Case #14)</strong> — patient monitoring focus.' },
+    ],
+    training: [
+      { initials:'CU', name:'Cairo University Nursing Hospital', type:'Clinical Nursing Placement', status:'open', duration:'3 months', slots:'10 slots left', location:'Cairo, Egypt', tags:['ICU Nursing','Wound Care','Patient Assessment'], deadline:'May 25, 2026', applied:false },
+      { initials:'CH', name:'Children\'s Cancer Hospital 57357', type:'Paediatric Nursing', status:'limited', duration:'6 weeks', slots:'2 slots left', location:'Cairo, Egypt', tags:['Paediatric Nursing','Oncology','Palliative Care'], deadline:'May 5, 2026', applied:true },
+      { initials:'AS', name:'Ain Shams Specialized Hospital', type:'Emergency Nursing', status:'open', duration:'8 weeks', slots:'7 slots left', location:'Cairo, Egypt', tags:['A&E Nursing','Trauma','Triage'], deadline:'Jun 10, 2026', applied:false },
+      { initials:'MH', name:'Ministry of Health Clinics', type:'Community Nursing', status:'open', duration:'4 weeks', slots:'15 slots left', location:'Multiple locations', tags:['Primary Care','Health Promotion','Vaccination'], deadline:'Jun 20, 2026', applied:false },
+    ],
+  },
+
+  radiology: {
+    label: 'Radiology',
+    bodyClass: 'radiology',
+    tag: 'Radiology Department',
+    title: 'Radiology Hub',
+    sub: 'Develop diagnostic imaging skills with curated image libraries and AI-assisted interpretation.',
+    stats: ['8', '500+', '75%'],
+    navIcon: `<circle cx="12" cy="12" r="2"/><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>`,
+    modulesCount: 8,
+    aiSub: 'Diagnostic imaging specialist',
+    menu: [
+      { icon: `<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="12" cy="12" r="3"/>`, title: 'Image Library', desc: 'Curated collection of X-rays, CTs, MRIs, and ultrasounds with expert annotations.', meta: '500+ images', badge: '', link: 'modules-library.html' },
+      { icon: `<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>`, title: 'Image Interpretation', desc: 'Structured reporting exercises — from identifying pathology to generating reports.', meta: '120 cases', badge: 'hot', link: 'simulation-briefing.html' },
+      { icon: `<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>`, title: 'Case Studies', desc: 'Complex clinical cases with full imaging workup — from plain film to cross-sectional.', meta: '60 cases', badge: '', link: 'simulation-briefing.html' },
+      { icon: `<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 9h6M9 12h6M9 15h4"/>`, title: 'Reporting Practice', desc: 'Write structured radiology reports under time pressure with AI feedback.', meta: '45 reports', badge: 'new', link: '#' },
+      { icon: `<circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/>`, title: 'AI Image Analyzer', desc: 'Upload and analyse medical images with AI assistance for pattern recognition.', meta: 'Powered by Claude', badge: 'ai', link: 'post-simulation.html' },
+    ],
+    progress: [
+      { icon: `<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>`, name: 'Chest X-ray Interpretation', meta: 'Beginner · 8 cases', pct: 72 },
+      { icon: `<rect x="3" y="3" width="18" height="18" rx="2"/>`, name: 'CT Head Interpretation', meta: 'Intermediate · 6 cases', pct: 48 },
+      { icon: `<circle cx="12" cy="12" r="10"/>`, name: 'Abdominal Imaging', meta: 'Advanced · 5 cases', pct: 22 },
+    ],
+    activity: [
+      { text: '<strong>Interpreted</strong> 5 chest X-rays — average score 80%', time: '1h ago' },
+      { text: '<strong>Completed</strong> CT head module — passed with distinction', time: 'Yesterday' },
+      { text: '<strong>Started</strong> Abdominal Imaging module', time: '2 days ago' },
+    ],
+    ai: [
+      { label: 'Study tip', text: '<strong>Focus on systematic review.</strong> Missing small pleural effusions in your chest X-rays.' },
+      { label: 'Next recommended', text: 'Try <strong>Pneumothorax Recognition (Case #8)</strong> — common missed finding.' },
+    ],
+    training: [
+      { initials:'CU', name:'Cairo University Radiology Dept.', type:'Diagnostic Radiology Rotation', status:'open', duration:'3 months', slots:'4 slots left', location:'Cairo, Egypt', tags:['CT Interpretation','Plain Film','Fluoroscopy'], deadline:'May 18, 2026', applied:false },
+      { initials:'NI', name:'Nile Scan & Imaging Center', type:'Interventional Radiology', status:'limited', duration:'6 weeks', slots:'2 slots left', location:'Cairo, Egypt', tags:['Ultrasound','Guided Biopsies','Angiography'], deadline:'May 8, 2026', applied:true },
+      { initials:'AS', name:'Ain Shams Radiology Institute', type:'MRI Observership', status:'open', duration:'4 weeks', slots:'5 slots left', location:'Cairo, Egypt', tags:['MRI Brain','Musculoskeletal MRI','Reporting'], deadline:'Jun 2, 2026', applied:false },
+      { initials:'NR', name:'National Cancer Institute', type:'Oncologic Radiology', status:'open', duration:'8 weeks', slots:'3 slots left', location:'Cairo, Egypt', tags:['PET-CT','Tumour Staging','Radiation Planning'], deadline:'Jun 30, 2026', applied:false },
+    ],
+  },
+
+  informatics: {
+    label: 'Health Informatics',
+    bodyClass: 'informatics',
+    tag: 'Health Informatics Department',
+    title: 'Informatics Hub',
+    sub: 'Master health data systems, EHR platforms, and AI applications in modern healthcare.',
+    stats: ['7', '80+', '85%'],
+    navIcon: `<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>`,
+    modulesCount: 7,
+    aiSub: 'Health informatics specialist',
+    menu: [
+      { icon: `<path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/>`, title: 'Health Data Analysis', desc: 'Statistical analysis of clinical datasets, epidemiology, and outcome measurement.', meta: '25 datasets', badge: '', link: 'modules-library.html' },
+      { icon: `<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 9h6M9 12h6M9 15h4"/>`, title: 'Electronic Health Records', desc: 'Navigate, document, and manage patient records in simulated EHR environments.', meta: '4 EHR systems', badge: 'hot', link: 'simulation-briefing.html' },
+      { icon: `<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>`, title: 'Healthcare Systems', desc: 'Study health system design, interoperability (HL7/FHIR), and digital transformation.', meta: '15 modules', badge: '', link: 'modules-library.html' },
+      { icon: `<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>`, title: 'Data Visualization', desc: 'Build clinical dashboards and visualise patient outcomes using real-world health data.', meta: '10 projects', badge: 'new', link: '#' },
+      { icon: `<circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/>`, title: 'AI Healthcare Analytics', desc: 'Apply machine learning to clinical prediction, risk stratification, and population health.', meta: 'Powered by Claude', badge: 'ai', link: 'post-simulation.html' },
+    ],
+    progress: [
+      { icon: `<rect x="3" y="3" width="18" height="18" rx="2"/>`, name: 'EHR Fundamentals', meta: 'Beginner · 4 modules', pct: 80 },
+      { icon: `<path d="M18 20V10"/><path d="M12 20V4"/>`, name: 'Clinical Data Analysis', meta: 'Intermediate · 5 modules', pct: 55 },
+      { icon: `<circle cx="12" cy="12" r="10"/>`, name: 'FHIR & Interoperability', meta: 'Advanced · 3 modules', pct: 25 },
+    ],
+    activity: [
+      { text: '<strong>Completed</strong> HL7 FHIR integration exercise — scored 92%', time: '3h ago' },
+      { text: '<strong>Built</strong> clinical dashboard using synthetic dataset', time: 'Yesterday' },
+      { text: '<strong>Started</strong> AI Predictive Analytics module', time: '2 days ago' },
+    ],
+    ai: [
+      { label: 'Study tip', text: '<strong>Practice SQL queries on clinical data.</strong> Strong SQL is essential for health data analysis roles.' },
+      { label: 'Next recommended', text: 'Try <strong>Sepsis Prediction Model (Project #3)</strong> — ML applied to clinical data.' },
+    ],
+    training: [
+      { initials:'MH', name:'Ministry of Health — Digital Unit', type:'Health Informatics Internship', status:'open', duration:'3 months', slots:'6 slots left', location:'Cairo, Egypt', tags:['EHR Implementation','Digital Transformation','Policy'], deadline:'May 30, 2026', applied:false },
+      { initials:'CU', name:'Cairo Univ. — eHealth Lab', type:'Research Assistantship', status:'limited', duration:'4 months', slots:'2 slots left', location:'Cairo, Egypt', tags:['Health Data Analysis','ML in Healthcare','Publication'], deadline:'May 12, 2026', applied:true },
+      { initials:'WH', name:'WHO Egypt Office', type:'Digital Health Programme', status:'open', duration:'2 months', slots:'4 slots left', location:'Cairo, Egypt', tags:['FHIR','Telemedicine','Global Health IT'], deadline:'Jun 10, 2026', applied:false },
+      { initials:'IT', name:'iEgypt Health Technologies', type:'HealthTech Internship', status:'open', duration:'6 weeks', slots:'8 slots left', location:'Cairo (Remote)', tags:['Software Development','Clinical APIs','UX Design'], deadline:'Jun 25, 2026', applied:false },
+    ],
+  },
+};
+
+function svgIcon(path) {
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">${path}</svg>`;
+}
+
+function badgeHTML(badge) {
+  if (!badge) return '';
+  const labels = { ai:'AI', new:'New', hot:'Popular' };
+  const classes = { ai:'badge-ai', new:'badge-new', hot:'badge-hot' };
+  return `<span class="menu-card-badge ${classes[badge]}">${labels[badge]}</span>`;
+}
+
+function init() {
+  const params = new URLSearchParams(window.location.search);
+  const key = (params.get('specialty') || 'medicine').toLowerCase();
+  const sp = SPECIALTIES[key] || SPECIALTIES.medicine;
+
+  // Apply body class
+  document.body.classList.add(sp.bodyClass);
+
+  // Sidebar dashboard link with specialty
+  const sdLink = document.getElementById('sd-link');
+  if (sdLink) sdLink.href = 'student-dashboard.html?specialty=' + key;
+
+  // Page title
+  document.title = sp.label + ' Dashboard — CareFlow Simulator';
+
+  // Sidebar
+  document.getElementById('sidebar-badge').textContent = sp.label;
+  document.getElementById('nav-dept-label').textContent = sp.label;
+  document.getElementById('nav-dept-icon').innerHTML = sp.navIcon;
+  document.getElementById('nav-modules-count').textContent = sp.modulesCount;
+
+  // Topbar
+  document.getElementById('topbar-title').textContent = sp.label + ' Dashboard';
+
+  // Hero
+  document.getElementById('hero-tag').textContent = sp.tag;
+  document.getElementById('hero-title').textContent = sp.title;
+  document.getElementById('hero-sub').textContent = sp.sub;
+  document.getElementById('hero-stat1').textContent = sp.stats[0];
+  document.getElementById('hero-stat2').textContent = sp.stats[1];
+  document.getElementById('hero-stat3').textContent = sp.stats[2];
+
+  // AI panel
+  document.getElementById('ai-panel-sub').textContent = sp.aiSub;
+
+  // Menu cards
+  const grid = document.getElementById('menu-grid');
+  grid.innerHTML = sp.menu.map((item, i) => `
+    <a class="menu-card animate delay-${i+1}" href="${item.link}">
+      <div class="menu-card-header">
+        <div class="menu-card-icon">${svgIcon(item.icon)}</div>
+        ${badgeHTML(item.badge)}
+      </div>
+      <div class="menu-card-title">${item.title}</div>
+      <div class="menu-card-desc">${item.desc}</div>
+      <div class="menu-card-footer">
+        <div class="menu-card-meta">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          ${item.meta}
+        </div>
+        <div class="menu-card-arrow">${svgIcon('<polyline points="9 18 15 12 9 6"/>')}</div>
+      </div>
+    </a>
+  `).join('');
+
+  // Progress list
+  document.getElementById('progress-list').innerHTML = sp.progress.map(p => `
+    <div class="progress-row">
+      <div class="prog-icon">${svgIcon(p.icon)}</div>
+      <div><div class="prog-name">${p.name}</div><div class="prog-meta">${p.meta}</div></div>
+      <div class="prog-bar-wrap">
+        <div class="prog-bar"><div class="prog-fill" style="width:${p.pct}%"></div></div>
+        <span class="prog-pct">${p.pct}%</span>
+      </div>
+    </div>
+  `).join('');
+
+  // Activity
+  document.getElementById('activity-list').innerHTML = sp.activity.map(a => `
+    <div class="activity-row">
+      <div class="act-dot"></div>
+      <div class="act-text">${a.text}</div>
+      <div class="act-time">${a.time}</div>
+    </div>
+  `).join('');
+
+  // AI suggestions
+  document.getElementById('ai-suggestions').innerHTML = sp.ai.map(s => `
+    <div class="ai-suggestion">
+      <div class="ai-sug-label">${s.label}</div>
+      <div class="ai-sug-text">${s.text}</div>
+    </div>
+  `).join('');
+
+  // Training section
+  document.getElementById('training-title').textContent = sp.label + ' Training Opportunities';
+  document.getElementById('training-sub').textContent = 'Clinical placements and internships matching your ' + sp.label.toLowerCase() + ' specialty';
+  const openCount = sp.training.filter(t => t.status !== 'full').length;
+  document.getElementById('training-count').textContent = openCount + ' available';
+
+  document.getElementById('training-grid').innerHTML = sp.training.map(t => `
+    <div class="training-card animate">
+      <div class="training-card-top">
+        <div class="training-card-logo">${t.initials}</div>
+        <div class="training-card-info">
+          <div class="training-card-name">${t.name}</div>
+          <div class="training-card-type">${t.type}</div>
+        </div>
+        <span class="training-card-status status-${t.status}">${t.status === 'open' ? 'Open' : t.status === 'limited' ? 'Limited' : 'Full'}</span>
+      </div>
+      <div class="training-card-details">
+        <div class="training-detail">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          ${t.duration}
+        </div>
+        <div class="training-detail">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+          ${t.slots}
+        </div>
+        <div class="training-detail">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          ${t.location}
+        </div>
+      </div>
+      <div class="training-card-tags">
+        ${t.tags.map(tag => `<span class="training-tag">${tag}</span>`).join('')}
+      </div>
+      <div class="training-card-footer">
+        <div class="training-deadline">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          Deadline: ${t.deadline}
+        </div>
+        ${t.applied
+          ? `<span class="btn-applied"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:11px;height:11px"><polyline points="20 6 9 17 4 12"/></svg>Applied</span>`
+          : `<a class="btn-apply" href="#" onclick="applyTraining(this, '${t.name}'); return false;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>Apply now</a>`
+        }
+      </div>
+    </div>
+  `).join('');
+}
+
+init();
+
+function applyTraining(btn, name) {
+  btn.outerHTML = `<span class="btn-applied"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:11px;height:11px"><polyline points="20 6 9 17 4 12"/></svg>Applied</span>`;
+  const count = document.getElementById('training-count');
+  const n = parseInt(count.textContent) - 1;
+  if (n >= 0) count.textContent = n + ' available';
+}
+</script>
+</body>
+</html>

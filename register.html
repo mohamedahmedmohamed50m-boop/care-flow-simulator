@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Create account — CareFlow Simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --blue-900: #041c35; --blue-800: #082e55; --blue-700: #0d4278;
+    --blue-600: #1558a0; --blue-500: #1e72cc; --blue-400: #3d8fe0;
+    --blue-300: #6aaef0; --blue-200: #a8d0f7; --blue-100: #d6eafa;
+    --blue-50: #eef6fd;
+    --gray-800: #1e293b; --gray-700: #334155; --gray-600: #475569;
+    --gray-400: #94a3b8; --gray-200: #e2eaf3; --gray-100: #f0f4f8;
+    --gray-50: #f8fafc; --white: #ffffff;
+    --red-500: #ef4444; --red-50: #fef2f2;
+    --green-600: #16a34a; --green-50: #f0fdf4; --green-200: #bbf7d0;
+  }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--gray-50);
+    color: var(--gray-800);
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  /* ── LEFT PANEL ── */
+  .left-panel {
+    background: var(--blue-800);
+    position: relative;
+    display: flex; flex-direction: column;
+    justify-content: space-between;
+    padding: 48px; overflow: hidden; min-height: 100vh;
+  }
+  .left-bg { position: absolute; border-radius: 50%; border: 1px solid rgba(255,255,255,0.07); }
+  .left-bg-1 { width: 480px; height: 480px; bottom: -160px; left: -160px; }
+  .left-bg-2 { width: 300px; height: 300px; bottom: -80px; left: -80px; }
+  .left-grid {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+    background-size: 48px 48px;
+  }
+  .left-logo {
+    position: relative; z-index: 1;
+    display: flex; align-items: center; gap: 10px; text-decoration: none;
+  }
+  .left-logo-icon {
+    width: 36px; height: 36px; border-radius: 9px;
+    background: var(--blue-600);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .left-logo-text { font-size: 16px; font-weight: 500; color: white; }
+  .left-logo-text span { color: var(--blue-300); }
+
+  .left-content { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 48px 0; }
+  .left-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(28px, 3vw, 44px);
+    line-height: 1.15; color: white;
+    letter-spacing: -0.02em; margin-bottom: 20px;
+  }
+  .left-title em { font-style: italic; color: var(--blue-300); }
+  .left-sub { font-size: 15px; font-weight: 300; color: var(--blue-200); line-height: 1.7; max-width: 340px; margin-bottom: 40px; }
+
+  .steps-list { display: flex; flex-direction: column; gap: 16px; }
+  .step-item { display: flex; align-items: flex-start; gap: 14px; }
+  .step-num {
+    width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
+    background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 500; color: white;
+  }
+  .step-num.done { background: var(--blue-500); border-color: var(--blue-400); }
+  .step-text-title { font-size: 14px; font-weight: 500; color: white; margin-bottom: 2px; }
+  .step-text-sub { font-size: 12px; color: var(--blue-300); font-weight: 300; }
+
+  .left-footer { position: relative; z-index: 1; }
+  .stats-row { display: flex; gap: 32px; }
+  .stat-num { font-family: 'DM Serif Display', serif; font-size: 28px; color: white; line-height: 1; }
+  .stat-label { font-size: 12px; color: var(--blue-300); margin-top: 3px; }
+
+  /* ── RIGHT PANEL ── */
+  .right-panel {
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 48px 40px; background: white; min-height: 100vh;
+    overflow-y: auto;
+  }
+  .form-container { width: 100%; max-width: 420px; animation: fadeUp 0.6s ease both; }
+  .form-header { margin-bottom: 32px; }
+  .form-title { font-family: 'DM Serif Display', serif; font-size: 28px; color: var(--gray-800); letter-spacing: -0.02em; margin-bottom: 8px; }
+  .form-sub { font-size: 14px; color: var(--gray-400); font-weight: 300; }
+  .form-sub a { color: var(--blue-600); text-decoration: none; }
+  .form-sub a:hover { text-decoration: underline; }
+
+  /* Step indicator */
+  .step-indicator { display: flex; align-items: center; gap: 0; margin-bottom: 32px; }
+  .step-pip { display: flex; align-items: center; gap: 8px; }
+  .step-pip-num {
+    width: 28px; height: 28px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 500;
+    border: 1.5px solid var(--gray-200);
+    color: var(--gray-400); background: white;
+    transition: all 0.3s;
+  }
+  .step-pip-num.active { border-color: var(--blue-500); color: var(--blue-600); background: var(--blue-50); }
+  .step-pip-num.done { border-color: var(--green-600); color: white; background: var(--green-600); }
+  .step-pip-label { font-size: 12px; color: var(--gray-400); }
+  .step-pip-label.active { color: var(--blue-600); font-weight: 500; }
+  .step-line { flex: 1; height: 1px; background: var(--gray-200); margin: 0 8px; min-width: 20px; }
+  .step-line.done { background: var(--green-600); }
+
+  /* Panels */
+  .step-panel { display: none; }
+  .step-panel.active { display: block; animation: fadeUp 0.4s ease both; }
+
+  .form-group { margin-bottom: 18px; }
+  .form-label { display: block; font-size: 13px; font-weight: 500; color: var(--gray-700); margin-bottom: 7px; }
+  .form-input {
+    width: 100%; padding: 11px 14px;
+    font-size: 14px; font-family: inherit;
+    background: var(--gray-50); border: 1px solid var(--gray-200);
+    border-radius: 9px; color: var(--gray-800);
+    transition: all 0.2s; outline: none;
+  }
+  .form-input:focus { border-color: var(--blue-400); background: white; box-shadow: 0 0 0 3px rgba(61,143,224,0.12); }
+  .form-input.error { border-color: var(--red-500); background: var(--red-50); }
+  .form-input::placeholder { color: var(--gray-400); }
+
+  .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  .password-wrap { position: relative; }
+  .password-toggle {
+    position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+    background: none; border: none; cursor: pointer; color: var(--gray-400); padding: 4px;
+    display: flex; align-items: center;
+  }
+  .password-toggle:hover { color: var(--gray-600); }
+
+  /* Role cards */
+  .role-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-bottom: 20px; }
+  .role-option {
+    padding: 16px 10px; border-radius: 10px;
+    border: 1.5px solid var(--gray-200);
+    background: var(--gray-50);
+    text-align: center; cursor: pointer;
+    transition: all 0.2s;
+  }
+  .role-option:hover { border-color: var(--blue-300); background: var(--blue-50); }
+  .role-option.selected { border-color: var(--blue-500); background: var(--blue-50); }
+  .role-option-icon { width: 36px; height: 36px; margin: 0 auto 8px; display: flex; align-items: center; justify-content: center; border-radius: 9px; background: var(--blue-100); }
+  .role-option-icon svg { width: 18px; height: 18px; color: var(--blue-600); }
+  .role-option-name { font-size: 13px; font-weight: 500; color: var(--gray-700); }
+
+  /* Specialty grid */
+  .specialty-grid { display: grid; grid-template-columns: repeat(2,1fr); gap: 10px; margin-bottom: 20px; }
+  .specialty-option {
+    padding: 14px; border-radius: 10px;
+    border: 1.5px solid var(--gray-200); background: var(--gray-50);
+    cursor: pointer; transition: all 0.2s;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .specialty-option:hover { border-color: var(--blue-300); background: var(--blue-50); }
+  .specialty-option.selected { border-color: var(--blue-500); background: var(--blue-50); }
+  .specialty-icon { width: 32px; height: 32px; border-radius: 8px; background: var(--blue-100); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .specialty-icon svg { width: 16px; height: 16px; color: var(--blue-600); }
+  .specialty-name { font-size: 13px; font-weight: 500; color: var(--gray-700); }
+  .specialty-note { font-size: 11px; color: var(--gray-400); }
+  .specialty-lock-note {
+    font-size: 12px; color: var(--gray-400);
+    display: flex; align-items: center; gap: 6px;
+    margin-top: 4px; margin-bottom: 20px;
+  }
+  .specialty-lock-note svg { width: 13px; height: 13px; flex-shrink: 0; }
+
+  .btn-submit {
+    width: 100%; padding: 13px;
+    font-size: 15px; font-family: inherit; font-weight: 500;
+    background: var(--blue-600); color: white;
+    border: none; border-radius: 10px; cursor: pointer;
+    transition: all 0.2s;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    box-shadow: 0 4px 16px rgba(21,88,160,0.2);
+  }
+  .btn-submit:hover { background: var(--blue-700); transform: translateY(-1px); }
+  .btn-submit:disabled { background: var(--gray-200); color: var(--gray-400); box-shadow: none; cursor: not-allowed; transform: none; }
+  .btn-back {
+    width: 100%; padding: 11px;
+    font-size: 14px; font-family: inherit;
+    background: none; color: var(--gray-600);
+    border: 1px solid var(--gray-200); border-radius: 10px; cursor: pointer;
+    transition: all 0.2s; margin-top: 10px;
+  }
+  .btn-back:hover { border-color: var(--gray-400); }
+
+  .password-strength { margin-top: 6px; }
+  .strength-bar { height: 3px; background: var(--gray-200); border-radius: 100px; overflow: hidden; margin-bottom: 4px; }
+  .strength-fill { height: 100%; border-radius: 100px; width: 0; transition: all 0.3s; }
+  .strength-label { font-size: 11px; color: var(--gray-400); }
+
+  .success-screen { text-align: center; padding: 20px 0; }
+  .success-icon {
+    width: 64px; height: 64px; border-radius: 50%;
+    background: var(--green-50); border: 2px solid var(--green-200);
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 24px;
+    animation: scaleIn 0.4s ease both;
+  }
+  .success-icon svg { width: 32px; height: 32px; color: var(--green-600); }
+  .success-title { font-family: 'DM Serif Display', serif; font-size: 26px; color: var(--gray-800); margin-bottom: 10px; }
+  .success-sub { font-size: 14px; color: var(--gray-400); line-height: 1.6; margin-bottom: 32px; }
+
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes scaleIn { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  @media (max-width: 900px) {
+    body { grid-template-columns: 1fr; }
+    .left-panel { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- LEFT PANEL -->
+<div class="left-panel">
+  <div class="left-bg left-bg-1"></div>
+  <div class="left-bg left-bg-2"></div>
+  <div class="left-grid"></div>
+
+  <a class="left-logo" href="landing.html">
+    <div class="left-logo-icon">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+        <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+      </svg>
+    </div>
+    <span class="left-logo-text">CareFlow <span>Simulator</span></span>
+  </a>
+
+  <div class="left-content">
+    <h1 class="left-title">
+      Start your<br><em>clinical training</em><br>today
+    </h1>
+    <p class="left-sub">
+      Join thousands of medical students and professionals building real clinical skills through AI-powered simulation.
+    </p>
+    <div class="steps-list">
+      <div class="step-item">
+        <div class="step-num done">1</div>
+        <div>
+          <div class="step-text-title">Create your account</div>
+          <div class="step-text-sub">Name, email and secure password</div>
+        </div>
+      </div>
+      <div class="step-item">
+        <div class="step-num" id="step2-num">2</div>
+        <div>
+          <div class="step-text-title">Choose your role</div>
+          <div class="step-text-sub">Student, Instructor, or Admin</div>
+        </div>
+      </div>
+      <div class="step-item">
+        <div class="step-num" id="step3-num">3</div>
+        <div>
+          <div class="step-text-title">Pick your specialty</div>
+          <div class="step-text-sub">Your personalized hub awaits</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="left-footer">
+    <div class="stats-row">
+      <div class="stat-item"><div class="stat-num">200+</div><div class="stat-label">Clinical cases</div></div>
+      <div class="stat-item"><div class="stat-num">5</div><div class="stat-label">Specialties</div></div>
+      <div class="stat-item"><div class="stat-num">AI</div><div class="stat-label">Real-time feedback</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- RIGHT PANEL -->
+<div class="right-panel">
+  <div class="form-container">
+    <div class="form-header">
+      <h2 class="form-title" id="form-title">Create your account</h2>
+      <p class="form-sub">Already have one? <a href="login.html">Log in</a></p>
+    </div>
+
+    <!-- Step indicator -->
+    <div class="step-indicator">
+      <div class="step-pip">
+        <div class="step-pip-num active" id="pip1">1</div>
+        <span class="step-pip-label active" id="pip1-lbl">Account</span>
+      </div>
+      <div class="step-line" id="line1"></div>
+      <div class="step-pip">
+        <div class="step-pip-num" id="pip2">2</div>
+        <span class="step-pip-label" id="pip2-lbl">Role</span>
+      </div>
+      <div class="step-line" id="line2"></div>
+      <div class="step-pip">
+        <div class="step-pip-num" id="pip3">3</div>
+        <span class="step-pip-label" id="pip3-lbl">Specialty</span>
+      </div>
+    </div>
+
+    <!-- STEP 1: Account details -->
+    <div class="step-panel active" id="panel1">
+      <div class="form-row-2">
+        <div class="form-group">
+          <label class="form-label" for="fname">First name</label>
+          <input class="form-input" type="text" id="fname" placeholder="Ahmed">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="lname">Last name</label>
+          <input class="form-input" type="text" id="lname" placeholder="Hassan">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="email">Email address</label>
+        <input class="form-input" type="email" id="email" placeholder="you@example.com">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="password">Password</label>
+        <div class="password-wrap">
+          <input class="form-input" type="password" id="password" placeholder="At least 8 characters" oninput="checkStrength(this.value)">
+          <button class="password-toggle" type="button" onclick="togglePw('password', this)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+            </svg>
+          </button>
+        </div>
+        <div class="password-strength">
+          <div class="strength-bar"><div class="strength-fill" id="strength-fill"></div></div>
+          <span class="strength-label" id="strength-label">Enter a password</span>
+        </div>
+      </div>
+      <button class="btn-submit" onclick="goStep(2)">
+        Continue
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="9 18 15 12 9 6"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- STEP 2: Role -->
+    <div class="step-panel" id="panel2">
+      <div class="role-grid">
+        <div class="role-option" onclick="selectRole('student', this)">
+          <div class="role-option-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+              <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+            </svg>
+          </div>
+          <div class="role-option-name">Student</div>
+        </div>
+        <div class="role-option" onclick="selectRole('instructor', this)">
+          <div class="role-option-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+              <circle cx="9" cy="7" r="4"/>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+          </div>
+          <div class="role-option-name">Instructor</div>
+        </div>
+        <div class="role-option" onclick="selectRole('admin', this)">
+          <div class="role-option-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <rect x="2" y="3" width="20" height="14" rx="2"/>
+              <path d="M8 21h8M12 17v4"/>
+            </svg>
+          </div>
+          <div class="role-option-name">Admin</div>
+        </div>
+      </div>
+      <button class="btn-submit" id="btn-role" onclick="goStep(3)" disabled>
+        Continue
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="9 18 15 12 9 6"/>
+        </svg>
+      </button>
+      <button class="btn-back" onclick="goStep(1)">Back</button>
+    </div>
+
+    <!-- STEP 3: Specialty (student only) -->
+    <div class="step-panel" id="panel3">
+      <div class="specialty-lock-note">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+        </svg>
+        This cannot be changed after registration
+      </div>
+      <div class="specialty-grid">
+        <div class="specialty-option" onclick="selectSpecialty('medicine', this)">
+          <div class="specialty-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+            </svg>
+          </div>
+          <div><div class="specialty-name">Medicine</div><div class="specialty-note">General Medicine</div></div>
+        </div>
+        <div class="specialty-option" onclick="selectSpecialty('pharmacy', this)">
+          <div class="specialty-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"/>
+            </svg>
+          </div>
+          <div><div class="specialty-name">Pharmacy</div><div class="specialty-note">Pharmaceutical Sciences</div></div>
+        </div>
+        <div class="specialty-option" onclick="selectSpecialty('nursing', this)">
+          <div class="specialty-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+            </svg>
+          </div>
+          <div><div class="specialty-name">Nursing</div><div class="specialty-note">Nursing Sciences</div></div>
+        </div>
+        <div class="specialty-option" onclick="selectSpecialty('radiology', this)">
+          <div class="specialty-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <circle cx="12" cy="12" r="2"/><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+            </svg>
+          </div>
+          <div><div class="specialty-name">Radiology</div><div class="specialty-note">Diagnostic Imaging</div></div>
+        </div>
+        <div class="specialty-option" onclick="selectSpecialty('informatics', this)" style="grid-column: span 2;">
+          <div class="specialty-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>
+            </svg>
+          </div>
+          <div><div class="specialty-name">Health Informatics</div><div class="specialty-note">Health Informatics</div></div>
+        </div>
+      </div>
+      <button class="btn-submit" id="btn-specialty" onclick="handleSubmit()" disabled>
+        Create account
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M20 6L9 17l-5-5"/>
+        </svg>
+      </button>
+      <button class="btn-back" onclick="goStep(2)">Back</button>
+    </div>
+
+    <!-- SUCCESS -->
+    <div class="step-panel" id="panel-success">
+      <div class="success-screen">
+        <div class="success-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M20 6L9 17l-5-5"/>
+          </svg>
+        </div>
+        <div class="success-title">Account created!</div>
+        <p class="success-sub">Your identity is verified. Your personalized dashboard is being set up.</p>
+        <button class="btn-submit" onclick="window.location.href=getDashboardUrl()">
+          Go to dashboard
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  let currentStep = 1;
+  let selectedRole = '';
+  let selectedSpecialty = '';
+
+  function goStep(n) {
+    if (n === 2 && !validateStep1()) return;
+    document.getElementById('panel' + currentStep).classList.remove('active');
+    if (n > 3) { showSuccess(); return; }
+    currentStep = n;
+    document.getElementById('panel' + n).classList.add('active');
+    updateIndicator();
+    updateLeftSteps();
+    updateTitle();
+  }
+
+  function updateTitle() {
+    const titles = { 1: 'Create your account', 2: 'Choose your role', 3: 'Pick your specialty' };
+    document.getElementById('form-title').textContent = titles[currentStep] || titles[1];
+  }
+
+  function updateIndicator() {
+    for (let i = 1; i <= 3; i++) {
+      const pip = document.getElementById('pip' + i);
+      const lbl = document.getElementById('pip' + i + '-lbl');
+      pip.classList.remove('active', 'done');
+      lbl.classList.remove('active');
+      if (i < currentStep) { pip.classList.add('done'); pip.innerHTML = '✓'; }
+      else if (i === currentStep) { pip.classList.add('active'); pip.innerHTML = i; lbl.classList.add('active'); }
+      else { pip.innerHTML = i; }
+    }
+    for (let i = 1; i <= 2; i++) {
+      document.getElementById('line' + i).classList.toggle('done', i < currentStep);
+    }
+  }
+
+  function updateLeftSteps() {
+    for (let i = 2; i <= 3; i++) {
+      const el = document.getElementById('step' + i + '-num');
+      if (el) el.classList.toggle('done', i <= currentStep);
+    }
+  }
+
+  function validateStep1() {
+    let ok = true;
+    ['fname', 'lname', 'email', 'password'].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el.value.trim()) { el.classList.add('error'); ok = false; }
+      else el.classList.remove('error');
+    });
+    return ok;
+  }
+
+  function selectRole(role, el) {
+    selectedRole = role;
+    document.querySelectorAll('.role-option').forEach(r => r.classList.remove('selected'));
+    el.classList.add('selected');
+    document.getElementById('btn-role').disabled = false;
+    const showSpecialty = role === 'student';
+    const pip3 = document.getElementById('pip3');
+    const pip3lbl = document.getElementById('pip3-lbl');
+    if (!showSpecialty) {
+      pip3.style.opacity = '0.3';
+      pip3lbl.style.opacity = '0.3';
+    } else {
+      pip3.style.opacity = '1';
+      pip3lbl.style.opacity = '1';
+    }
+  }
+
+  function goStep(n) {
+    if (n === 2 && !validateStep1()) return;
+    const fromPanel = document.getElementById('panel' + currentStep);
+    if (fromPanel) fromPanel.classList.remove('active');
+    if (n === 3 && selectedRole !== 'student') { handleSubmit(); return; }
+    currentStep = n;
+    const toPanel = document.getElementById('panel' + n);
+    if (toPanel) toPanel.classList.add('active');
+    updateIndicator();
+    updateLeftSteps();
+    updateTitle();
+  }
+
+  function selectSpecialty(sp, el) {
+    selectedSpecialty = sp;
+    document.querySelectorAll('.specialty-option').forEach(s => s.classList.remove('selected'));
+    el.classList.add('selected');
+    document.getElementById('btn-specialty').disabled = false;
+  }
+
+  function showSuccess() {
+    ['panel1','panel2','panel3'].forEach(id => {
+      const p = document.getElementById(id);
+      if (p) p.classList.remove('active');
+    });
+    document.getElementById('panel-success').classList.add('active');
+    for (let i = 1; i <= 3; i++) {
+      const pip = document.getElementById('pip' + i);
+      pip.classList.remove('active'); pip.classList.add('done'); pip.innerHTML = '✓';
+    }
+    document.getElementById('line1').classList.add('done');
+    document.getElementById('line2').classList.add('done');
+  }
+
+  function handleSubmit() {
+    showSuccess();
+  }
+
+  function getDashboardUrl() {
+    if (selectedRole === 'student') {
+      return 'department-dashboard.html?specialty=' + (selectedSpecialty || 'medicine');
+    } else if (selectedRole === 'instructor') {
+      return 'instructor-dashboard.html';
+    } else if (selectedRole === 'admin') {
+      return 'admin-dashboard.html';
+    }
+    return 'student-dashboard.html';
+  }
+
+  function togglePw(id, btn) {
+    const input = document.getElementById(id);
+    const show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    btn.querySelector('svg').innerHTML = show
+      ? `<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>`
+      : `<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>`;
+  }
+
+  function checkStrength(pw) {
+    const fill = document.getElementById('strength-fill');
+    const label = document.getElementById('strength-label');
+    let score = 0;
+    if (pw.length >= 8) score++;
+    if (/[A-Z]/.test(pw)) score++;
+    if (/[0-9]/.test(pw)) score++;
+    if (/[^A-Za-z0-9]/.test(pw)) score++;
+    const levels = [
+      { w: '0%', c: 'transparent', t: 'Too short' },
+      { w: '25%', c: '#ef4444', t: 'Weak' },
+      { w: '50%', c: '#f97316', t: 'Fair' },
+      { w: '75%', c: '#eab308', t: 'Good' },
+      { w: '100%', c: '#22c55e', t: 'Strong' },
+    ];
+    const l = pw.length === 0 ? levels[0] : levels[score];
+    fill.style.width = l.w; fill.style.background = l.c; label.textContent = pw.length === 0 ? 'Enter a password' : l.t;
+    label.style.color = l.c || 'var(--gray-400)';
+  }
+
+  const urlParams = new URLSearchParams(window.location.search);
+  const roleParam = urlParams.get('role');
+  const specialtyParam = urlParams.get('specialty');
+  if (roleParam) {
+    const el = document.querySelector(`.role-option[onclick*="${roleParam}"]`);
+    if (el) { goStep(2); selectRole(roleParam, el); }
+  }
+</script>
+</body>
+</html>

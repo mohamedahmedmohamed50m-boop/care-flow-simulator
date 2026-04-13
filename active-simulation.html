@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Active Simulation — CareFlow Simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --blue-900:#041c35;--blue-700:#0d4278;--blue-600:#1558a0;--blue-500:#1e72cc;
+    --blue-400:#3d8fe0;--blue-300:#6aaef0;--blue-200:#a8d0f7;--blue-100:#d6eafa;--blue-50:#eef6fd;
+    --gray-800:#1e293b;--gray-700:#334155;--gray-600:#475569;--gray-400:#94a3b8;
+    --gray-200:#e2eaf3;--gray-100:#f0f4f8;--gray-50:#f8fafc;
+    --green-600:#16a34a;--green-400:#4ade80;--green-100:#dcfce7;
+    --amber-600:#d97706;--amber-100:#fef3c7;
+    --red-600:#dc2626;--red-400:#f87171;--red-100:#fee2e2;
+  }
+  body { font-family:'DM Sans',sans-serif; background:var(--blue-900); color:white; min-height:100vh; display:flex; flex-direction:column; overflow-x:hidden; }
+
+  /* Top HUD */
+  .hud-top {
+    background:rgba(4,28,53,0.95); backdrop-filter:blur(12px);
+    border-bottom:1px solid rgba(255,255,255,0.08);
+    padding:0 24px; height:56px;
+    display:flex; align-items:center; justify-content:space-between;
+    position:sticky; top:0; z-index:50;
+  }
+  .hud-logo { display:flex; align-items:center; gap:8px; text-decoration:none; }
+  .hud-logo-icon { width:28px; height:28px; border-radius:7px; background:var(--blue-600); display:flex; align-items:center; justify-content:center; }
+  .hud-logo-text { font-size:13px; font-weight:500; color:white; }
+  .hud-center { display:flex; align-items:center; gap:20px; }
+  .hud-case { font-size:13px; color:var(--blue-200); }
+  .hud-case strong { color:white; }
+  .live-badge { display:flex; align-items:center; gap:5px; padding:3px 10px; border-radius:100px; background:rgba(74,222,128,0.1); border:1px solid rgba(74,222,128,0.25); font-size:11px; color:var(--green-400); font-weight:500; }
+  .live-dot { width:5px; height:5px; border-radius:50%; background:var(--green-400); animation:pulse 1.5s infinite; }
+  .hud-timer { font-family:'DM Serif Display',serif; font-size:20px; color:white; letter-spacing:0.05em; }
+  .hud-timer.warning { color:#fbbf24; }
+  .hud-right { display:flex; align-items:center; gap:10px; }
+  .hud-score { display:flex; align-items:center; gap:8px; padding:5px 12px; border-radius:8px; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.1); }
+  .hud-score-label { font-size:10px; color:var(--blue-300); text-transform:uppercase; letter-spacing:0.06em; }
+  .hud-score-val { font-size:16px; font-weight:500; color:white; }
+  .hud-btn { padding:6px 14px; border-radius:7px; font-size:12px; font-family:inherit; cursor:pointer; transition:all 0.2s; }
+  .hud-btn-outline { background:none; border:1px solid rgba(255,255,255,0.2); color:var(--blue-200); }
+  .hud-btn-outline:hover { border-color:rgba(255,255,255,0.4); color:white; }
+  .hud-btn-end { background:rgba(220,38,38,0.15); border:1px solid rgba(220,38,38,0.35); color:#f87171; }
+  .hud-btn-end:hover { background:rgba(220,38,38,0.25); }
+
+  /* Vitals bar */
+  .vitals-bar {
+    background:rgba(8,46,85,0.8); backdrop-filter:blur(8px);
+    border-bottom:1px solid rgba(255,255,255,0.06);
+    padding:10px 24px;
+    display:flex; align-items:center; gap:0;
+  }
+  .vital-item { display:flex; align-items:center; gap:12px; padding:0 20px; border-right:1px solid rgba(255,255,255,0.08); }
+  .vital-item:first-child { padding-left:0; }
+  .vital-item:last-child { border-right:none; }
+  .vital-label-sm { font-size:9px; color:var(--blue-300); text-transform:uppercase; letter-spacing:0.1em; margin-bottom:2px; }
+  .vital-num { font-size:22px; font-weight:500; line-height:1; }
+  .vital-num span { font-size:10px; font-weight:300; color:var(--blue-300); margin-left:2px; }
+  .vital-num.ok { color:white; }
+  .vital-num.warning { color:#fbbf24; }
+  .vital-num.danger { color:var(--red-400); }
+  .vital-trend { font-size:10px; margin-top:2px; display:flex; align-items:center; gap:2px; }
+  .trend-up { color:var(--red-400); }
+  .trend-down { color:var(--green-400); }
+  .trend-stable { color:var(--blue-300); }
+  .ecg-wrap { flex:1; padding:0 20px; display:flex; align-items:center; gap:10px; }
+  .ecg-label { font-size:9px; color:var(--blue-300); text-transform:uppercase; letter-spacing:0.1em; white-space:nowrap; }
+  .ecg-svg { flex:1; height:40px; }
+
+  /* Main layout */
+  .sim-layout { flex:1; display:grid; grid-template-columns:1fr 340px; min-height:0; }
+
+  /* Left: Patient + actions */
+  .sim-left { display:flex; flex-direction:column; border-right:1px solid rgba(255,255,255,0.07); }
+
+  /* Patient panel */
+  .patient-panel { flex:1; padding:20px 24px; overflow-y:auto; }
+  .patient-header { display:flex; align-items:center; gap:14px; margin-bottom:20px; }
+  .patient-avatar { width:52px; height:52px; border-radius:50%; background:rgba(255,255,255,0.1); border:2px solid rgba(255,255,255,0.2); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .patient-avatar svg { width:26px; height:26px; color:var(--blue-200); }
+  .patient-name-lg { font-family:'DM Serif Display',serif; font-size:20px; color:white; margin-bottom:3px; }
+  .patient-meta-sm { font-size:12px; color:var(--blue-200); display:flex; gap:12px; }
+  .patient-status { margin-left:auto; }
+  .status-pill { padding:5px 12px; border-radius:100px; font-size:11px; font-weight:500; }
+  .status-critical { background:rgba(220,38,38,0.15); border:1px solid rgba(220,38,38,0.35); color:var(--red-400); }
+
+  /* Chat / dialogue */
+  .chat-area { display:flex; flex-direction:column; gap:12px; margin-bottom:20px; }
+  .chat-bubble { max-width:85%; }
+  .chat-bubble.patient { align-self:flex-start; }
+  .chat-bubble.system { align-self:flex-start; }
+  .chat-bubble.student { align-self:flex-end; }
+  .bubble-label { font-size:10px; color:var(--blue-300); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:4px; }
+  .bubble-label.right { text-align:right; }
+  .bubble-content { padding:12px 14px; border-radius:12px; font-size:13px; line-height:1.6; }
+  .patient .bubble-content { background:rgba(255,255,255,0.07); border:1px solid rgba(255,255,255,0.1); color:white; border-radius:4px 12px 12px 12px; }
+  .system .bubble-content { background:rgba(21,88,160,0.25); border:1px solid rgba(61,143,224,0.25); color:var(--blue-100); border-radius:4px 12px 12px 12px; font-size:12px; }
+  .student .bubble-content { background:var(--blue-600); color:white; border-radius:12px 4px 12px 12px; }
+  .bubble-time { font-size:10px; color:var(--blue-400); margin-top:3px; }
+  .bubble-time.right { text-align:right; }
+
+  .ai-insight { display:flex; align-items:flex-start; gap:10px; padding:12px 14px; background:rgba(30,114,204,0.15); border:1px solid rgba(61,143,224,0.2); border-radius:10px; margin-bottom:12px; }
+  .ai-insight svg { width:14px; height:14px; color:var(--blue-300); flex-shrink:0; margin-top:1px; }
+  .ai-insight-text { font-size:12px; color:var(--blue-100); line-height:1.6; }
+  .ai-insight-text strong { color:white; }
+
+  /* Input area */
+  .input-area { padding:16px 24px; border-top:1px solid rgba(255,255,255,0.07); background:rgba(4,28,53,0.6); }
+  .quick-actions { display:flex; gap:6px; margin-bottom:10px; flex-wrap:wrap; }
+  .quick-btn { padding:5px 12px; border-radius:100px; border:1px solid rgba(255,255,255,0.15); background:rgba(255,255,255,0.05); font-size:11px; color:var(--blue-200); cursor:pointer; transition:all 0.15s; font-family:inherit; }
+  .quick-btn:hover { border-color:rgba(255,255,255,0.35); color:white; background:rgba(255,255,255,0.1); }
+  .input-row { display:flex; gap:8px; }
+  .chat-input { flex:1; padding:10px 14px; background:rgba(255,255,255,0.07); border:1px solid rgba(255,255,255,0.12); border-radius:9px; color:white; font-size:13px; font-family:inherit; outline:none; transition:border-color 0.2s; }
+  .chat-input::placeholder { color:var(--blue-300); }
+  .chat-input:focus { border-color:rgba(61,143,224,0.5); }
+  .send-btn { width:38px; height:38px; border-radius:9px; background:var(--blue-600); border:none; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:all 0.2s; flex-shrink:0; }
+  .send-btn:hover { background:var(--blue-500); }
+  .send-btn svg { width:15px; height:15px; color:white; }
+
+  /* Right: Actions panel */
+  .sim-right { display:flex; flex-direction:column; overflow-y:auto; }
+  .actions-panel { flex:1; padding:16px; }
+  .action-section { margin-bottom:20px; }
+  .action-section-title { font-size:10px; font-weight:500; color:var(--blue-300); text-transform:uppercase; letter-spacing:0.08em; margin-bottom:10px; display:flex; align-items:center; gap:6px; }
+  .action-section-title svg { width:12px; height:12px; }
+  .action-grid { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  .action-btn { padding:10px 10px; border-radius:8px; border:1px solid rgba(255,255,255,0.1); background:rgba(255,255,255,0.04); font-size:12px; color:var(--blue-100); cursor:pointer; transition:all 0.15s; font-family:inherit; text-align:left; display:flex; align-items:center; gap:7px; }
+  .action-btn:hover { background:rgba(255,255,255,0.09); border-color:rgba(255,255,255,0.25); color:white; }
+  .action-btn.used { background:rgba(21,88,160,0.2); border-color:rgba(61,143,224,0.3); color:var(--blue-200); }
+  .action-btn.urgent { border-color:rgba(248,113,113,0.35); color:var(--red-400); }
+  .action-btn.urgent:hover { background:rgba(220,38,38,0.12); }
+  .action-btn svg { width:13px; height:13px; flex-shrink:0; }
+  .action-full { grid-column:span 2; }
+
+  /* Progress sidebar */
+  .progress-panel { padding:16px; border-top:1px solid rgba(255,255,255,0.07); }
+  .progress-panel-title { font-size:10px; color:var(--blue-300); text-transform:uppercase; letter-spacing:0.08em; margin-bottom:12px; }
+  .sim-progress-bar { height:5px; background:rgba(255,255,255,0.1); border-radius:100px; overflow:hidden; margin-bottom:6px; }
+  .sim-progress-fill { height:100%; background:var(--blue-400); border-radius:100px; transition:width 0.5s; }
+  .progress-meta { display:flex; justify-content:space-between; font-size:11px; color:var(--blue-300); margin-bottom:14px; }
+  .decision-list { display:flex; flex-direction:column; gap:6px; }
+  .decision-item { display:flex; align-items:center; gap:8px; font-size:11px; color:var(--blue-200); }
+  .decision-dot { width:6px; height:6px; border-radius:50%; flex-shrink:0; }
+
+  @keyframes pulse { 0%,100%{opacity:1}50%{opacity:0.4} }
+  @keyframes ecgAnim { 0%{transform:translateX(0)}100%{transform:translateX(-50%)} }
+</style>
+</head>
+<body>
+
+<!-- TOP HUD -->
+<div class="hud-top">
+  <a class="hud-logo" href="student-dashboard.html">
+    <div class="hud-logo-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></div>
+    <span class="hud-logo-text">CareFlow</span>
+  </a>
+  <div class="hud-center">
+    <span class="hud-case"><strong>Case #47</strong> — Acute Chest Pain Protocol</span>
+    <div class="live-badge"><div class="live-dot"></div>Live</div>
+    <div class="hud-timer" id="hud-timer">00:14:32</div>
+  </div>
+  <div class="hud-right">
+    <div class="hud-score">
+      <span class="hud-score-label">Score</span>
+      <span class="hud-score-val" id="hud-score">72</span>
+    </div>
+    <button class="hud-btn hud-btn-outline">Pause</button>
+    <button class="hud-btn hud-btn-end" onclick="window.location.href='post-simulation.html'">End &amp; Review</button>
+  </div>
+</div>
+
+<!-- VITALS BAR -->
+<div class="vitals-bar">
+  <div class="vital-item">
+    <div class="vital-label-sm">Heart Rate</div>
+    <div class="vital-num danger" id="v-hr">112 <span>bpm</span></div>
+    <div class="vital-trend trend-up">
+      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="18 15 12 9 6 15"/></svg>↑ tachycardic
+    </div>
+  </div>
+  <div class="vital-item">
+    <div class="vital-label-sm">Blood Pressure</div>
+    <div class="vital-num warning" id="v-bp">158/96 <span>mmHg</span></div>
+    <div class="vital-trend trend-up">↑ hypertensive</div>
+  </div>
+  <div class="vital-item">
+    <div class="vital-label-sm">SpO2</div>
+    <div class="vital-num warning" id="v-spo2">94 <span>%</span></div>
+    <div class="vital-trend trend-down">↓ low-normal</div>
+  </div>
+  <div class="vital-item">
+    <div class="vital-label-sm">Resp. Rate</div>
+    <div class="vital-num warning" id="v-rr">22 <span>/min</span></div>
+    <div class="vital-trend trend-up">↑ tachypnoeic</div>
+  </div>
+  <div class="vital-item">
+    <div class="vital-label-sm">Pain Score</div>
+    <div class="vital-num danger">8 <span>/10</span></div>
+    <div class="vital-trend trend-stable">→ unchanged</div>
+  </div>
+  <div class="ecg-wrap">
+    <span class="ecg-label">ECG</span>
+    <svg class="ecg-svg" viewBox="0 0 400 40" preserveAspectRatio="none">
+      <polyline fill="none" stroke="#3d8fe0" stroke-width="1.5" opacity="0.8"
+        points="0,20 20,20 25,20 30,5 35,35 40,15 45,20 65,20 70,20 75,5 80,35 85,15 90,20 110,20 115,20 120,5 125,35 130,15 135,20 155,20 160,20 165,5 170,35 175,15 180,20 200,20 205,20 210,5 215,35 220,15 225,20 245,20 250,20 255,5 260,35 265,15 270,20 290,20 295,20 300,5 305,35 310,15 315,20 335,20 340,20 345,5 350,35 355,15 360,20 380,20 385,20 390,5 395,35 400,20">
+        <animateTransform attributeName="transform" type="translate" from="0,0" to="-200,0" dur="2s" repeatCount="indefinite"/>
+      </polyline>
+    </svg>
+  </div>
+</div>
+
+<!-- SIM LAYOUT -->
+<div class="sim-layout">
+  <!-- Left -->
+  <div class="sim-left">
+    <div class="patient-panel" id="chat-panel">
+      <div class="patient-header">
+        <div class="patient-avatar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div>
+        <div>
+          <div class="patient-name-lg">Mr. James Mitchell</div>
+          <div class="patient-meta-sm"><span>Male, 55y</span><span>Emergency Dept.</span><span>Arrived 25 min ago</span></div>
+        </div>
+        <div class="patient-status"><span class="status-pill status-critical">Critical</span></div>
+      </div>
+
+      <div class="chat-area" id="chat-area">
+        <div class="chat-bubble system">
+          <div class="bubble-label">System</div>
+          <div class="bubble-content">Patient arrived via ambulance with acute onset chest pain. Initial assessment completed by triage nurse. Monitoring established. Your clinical assessment begins now.</div>
+          <div class="bubble-time">14:02</div>
+        </div>
+        <div class="chat-bubble patient">
+          <div class="bubble-label">Patient</div>
+          <div class="bubble-content">"Doctor, this pain is crushing — like an elephant sitting on my chest. It started about 2 hours ago while I was mowing the lawn. It's going down my left arm and I feel sick to my stomach."</div>
+          <div class="bubble-time">14:02</div>
+        </div>
+        <div class="chat-bubble student">
+          <div class="bubble-label right">You</div>
+          <div class="bubble-content">I understand you're in a lot of pain, Mr. Mitchell. I've ordered a 12-lead ECG and we're going to get some blood tests including troponin. Can you rate your pain from 1 to 10?</div>
+          <div class="bubble-time right">14:04</div>
+        </div>
+        <div class="chat-bubble patient">
+          <div class="bubble-label">Patient</div>
+          <div class="bubble-content">"It's an 8 out of 10 right now. Maybe a bit worse than when it started. I've never felt anything like this. Am I having a heart attack?"</div>
+          <div class="bubble-time">14:05</div>
+        </div>
+        <div class="ai-insight">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <div class="ai-insight-text"><strong>AI Insight:</strong> Troponin I elevated at 0.18 (normal &lt;0.04). Combined with ST-elevation in leads II, III, aVF on ECG — this presentation is consistent with <strong>inferior STEMI</strong>. Consider immediate cath lab activation. Door-to-balloon time target: 90 minutes.</div>
+        </div>
+        <div class="chat-bubble patient">
+          <div class="bubble-label">Patient</div>
+          <div class="bubble-content">"The nurse gave me some aspirin and something under my tongue — the pain is slightly better, maybe a 7 now. But I still feel very sweaty."</div>
+          <div class="bubble-time">14:12</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="input-area">
+      <div class="quick-actions">
+        <button class="quick-btn" onclick="sendQuick('Order 12-lead ECG')">Order ECG</button>
+        <button class="quick-btn" onclick="sendQuick('Administer O2 via mask')">Give O2</button>
+        <button class="quick-btn" onclick="sendQuick('Request IV access and bloods')">IV access</button>
+        <button class="quick-btn" onclick="sendQuick('Activate cath lab')">Cath lab</button>
+        <button class="quick-btn" onclick="sendQuick('Consult cardiology')">Cardiology</button>
+        <button class="quick-btn" onclick="sendQuick('Give morphine 2.5mg IV')">Morphine</button>
+      </div>
+      <div class="input-row">
+        <input class="chat-input" id="chat-input" type="text" placeholder="Ask patient, order tests, give treatment...">
+        <button class="send-btn" onclick="sendMessage()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right: Actions -->
+  <div class="sim-right">
+    <div class="actions-panel">
+
+      <div class="action-section">
+        <div class="action-section-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>Investigations</div>
+        <div class="action-grid">
+          <button class="action-btn used" onclick="addAction('12-lead ECG ordered')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>12-lead ECG
+          </button>
+          <button class="action-btn used" onclick="addAction('Troponin I requested')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"/></svg>Troponin I
+          </button>
+          <button class="action-btn" onclick="addAction('Chest X-ray ordered')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="12" cy="12" r="3"/></svg>Chest X-ray
+          </button>
+          <button class="action-btn" onclick="addAction('Echocardiogram requested')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>Echocardiogram
+          </button>
+          <button class="action-btn" onclick="addAction('Full blood count ordered')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="M8 12h8M12 8v8"/></svg>FBC
+          </button>
+          <button class="action-btn" onclick="addAction('Coagulation profile requested')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg>Coag screen
+          </button>
+        </div>
+      </div>
+
+      <div class="action-section">
+        <div class="action-section-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 8.5 5c-.42.51-.8 1.06-1.1 1.65"/></svg>Medications</div>
+        <div class="action-grid">
+          <button class="action-btn used" onclick="addAction('Aspirin 300mg given')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/></svg>Aspirin 300mg
+          </button>
+          <button class="action-btn used" onclick="addAction('GTN sublingual given')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2v6M12 16v6M4.93 4.93l4.24 4.24M14.83 14.83l4.24 4.24M2 12h6M16 12h6M4.93 19.07l4.24-4.24M14.83 9.17l4.24-4.24"/></svg>GTN SL
+          </button>
+          <button class="action-btn" onclick="addAction('Morphine 2.5mg IV given')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18"/></svg>Morphine 2.5mg IV
+          </button>
+          <button class="action-btn" onclick="addAction('Heparin infusion started')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4.5 12.5l8 7.5 7-15"/></svg>Heparin infusion
+          </button>
+          <button class="action-btn" onclick="addAction('Ticagrelor 180mg given')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg>Ticagrelor 180mg
+          </button>
+          <button class="action-btn urgent" onclick="addAction('Thrombolysis considered')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Thrombolysis
+          </button>
+        </div>
+      </div>
+
+      <div class="action-section">
+        <div class="action-section-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>Referrals</div>
+        <div class="action-grid">
+          <button class="action-btn action-full urgent" onclick="addAction('Cath lab activated — STEMI call')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>Activate cath lab (STEMI call)
+          </button>
+          <button class="action-btn" onclick="addAction('Cardiology consulted')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>Cardiology
+          </button>
+          <button class="action-btn" onclick="addAction('ICU bed requested')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>ICU bed
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="progress-panel">
+      <div class="progress-panel-title">Simulation progress</div>
+      <div class="sim-progress-bar"><div class="sim-progress-fill" id="sim-prog" style="width:62%"></div></div>
+      <div class="progress-meta"><span id="prog-pct">62% complete</span><span id="prog-time">~12 min left</span></div>
+      <div class="decision-list" id="decision-log">
+        <div class="decision-item"><div class="decision-dot" style="background:var(--green-400)"></div>Aspirin administered ✓</div>
+        <div class="decision-item"><div class="decision-dot" style="background:var(--green-400)"></div>GTN sublingual given ✓</div>
+        <div class="decision-item"><div class="decision-dot" style="background:var(--green-400)"></div>12-lead ECG ordered ✓</div>
+        <div class="decision-item"><div class="decision-dot" style="background:var(--green-400)"></div>Troponin sent ✓</div>
+        <div class="decision-item"><div class="decision-dot" style="background:var(--blue-400)"></div>Cath lab activation — pending</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Timer
+  let seconds = 14 * 60 + 32;
+  setInterval(() => {
+    seconds++;
+    const m = Math.floor(seconds / 60).toString().padStart(2,'0');
+    const s = (seconds % 60).toString().padStart(2,'0');
+    document.getElementById('hud-timer').textContent = `00:${m}:${s}`;
+  }, 1000);
+
+  // Vitals animation
+  function randomBetween(min,max){ return Math.floor(Math.random()*(max-min+1))+min; }
+  setInterval(() => {
+    const hr = randomBetween(106,120);
+    const sys = randomBetween(150,165), dia = randomBetween(90,100);
+    const spo2 = randomBetween(93,96), rr = randomBetween(20,24);
+    document.getElementById('v-hr').innerHTML = `${hr} <span>bpm</span>`;
+    document.getElementById('v-bp').innerHTML = `${sys}/${dia} <span>mmHg</span>`;
+    document.getElementById('v-spo2').innerHTML = `${spo2} <span>%</span>`;
+    document.getElementById('v-rr').innerHTML = `${rr} <span>/min</span>`;
+  }, 2500);
+
+  // Score animation
+  let score = 72;
+  function addAction(msg) {
+    score = Math.min(100, score + randomBetween(2,5));
+    document.getElementById('hud-score').textContent = score;
+    const log = document.getElementById('decision-log');
+    const item = document.createElement('div');
+    item.className = 'decision-item';
+    item.innerHTML = `<div class="decision-dot" style="background:var(--green-400)"></div>${msg} ✓`;
+    log.appendChild(item);
+    const prog = Math.min(90, parseInt(document.getElementById('sim-prog').style.width) + 3);
+    document.getElementById('sim-prog').style.width = prog + '%';
+    document.getElementById('prog-pct').textContent = prog + '% complete';
+  }
+
+  // Chat
+  const responses = {
+    default: "I understand. Let me review the information you've provided and adjust my management accordingly.",
+    ecg: "The 12-lead ECG shows ST-elevation in leads II, III, and aVF — consistent with inferior STEMI. Reciprocal changes in I and aVL.",
+    o2: "Oxygen saturation improving slightly with supplemental O2. Patient reports breathing feels a bit easier.",
+    morphine: "Patient reports pain has reduced to 5/10 following morphine. He appears less distressed but remains diaphoretic.",
+    cath: "Cardiology team notified. Cath lab being activated. Estimated door-to-balloon time: 72 minutes.",
+    cardiology: "Cardiology registrar attending. They agree with STEMI diagnosis and are coordinating cath lab activation.",
+  };
+
+  function sendQuick(text) {
+    document.getElementById('chat-input').value = text;
+    sendMessage();
+  }
+
+  function sendMessage() {
+    const input = document.getElementById('chat-input');
+    const text = input.value.trim();
+    if (!text) return;
+    const area = document.getElementById('chat-panel');
+    const chatArea = document.getElementById('chat-area');
+    const now = new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+
+    const studentBubble = document.createElement('div');
+    studentBubble.className = 'chat-bubble student';
+    studentBubble.innerHTML = `<div class="bubble-label right">You</div><div class="bubble-content">${text}</div><div class="bubble-time right">${now}</div>`;
+    chatArea.appendChild(studentBubble);
+
+    let responseText = responses.default;
+    const lower = text.toLowerCase();
+    if (lower.includes('ecg') || lower.includes('electrocardiogram')) responseText = responses.ecg;
+    else if (lower.includes('oxygen') || lower.includes('o2')) responseText = responses.o2;
+    else if (lower.includes('morphine') || lower.includes('pain')) responseText = responses.morphine;
+    else if (lower.includes('cath')) responseText = responses.cath;
+    else if (lower.includes('cardiology')) responseText = responses.cardiology;
+
+    setTimeout(() => {
+      const patientBubble = document.createElement('div');
+      patientBubble.className = 'chat-bubble patient';
+      patientBubble.innerHTML = `<div class="bubble-label">Patient / System</div><div class="bubble-content">${responseText}</div><div class="bubble-time">${now}</div>`;
+      chatArea.appendChild(patientBubble);
+      area.scrollTop = area.scrollHeight;
+    }, 800);
+
+    input.value = '';
+    area.scrollTop = area.scrollHeight;
+  }
+
+  document.getElementById('chat-input').addEventListener('keydown', e => { if(e.key==='Enter') sendMessage(); });
+</script>
+</body>
+</html>
